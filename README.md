@@ -20,6 +20,53 @@
    - **Folder:** *(leave blank)*
 3. Review the requested access (Slack API, Slack files, macOS Keychain, and opening links) and click **Install**.
 
+## Screenshots
+
+**Needs you** keeps the thread, research, and draft together. All photo club data is fictional.
+
+<p align="center">
+  <a href="docs/screenshots/inbox.png"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/inbox-dark.png">
+    <img src="docs/screenshots/inbox.png" alt="Needs you shows the inbox, a Slack thread about a photo walk, and a private draft based on the signup sheet.">
+  </picture></a>
+</p>
+
+<details>
+<summary>More screenshots (4)</summary>
+
+**Private research and review** · Check the figures and destination before sending.
+
+<p align="center">
+  <a href="docs/screenshots/private.png"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/private-dark.png">
+    <img src="docs/screenshots/private.png" width="380" alt="The pinned Slack question stays above the private findings and suggested reply in the side panel.">
+  </picture></a>
+  <a href="docs/screenshots/review.png"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/review-dark.png">
+    <img src="docs/screenshots/review.png" width="380" alt="Review shows the destination thread and confirms that the 10 open spots match the findings.">
+  </picture></a>
+</p>
+
+**Channels and DMs** · Browse conversations, open a thread, or react to a pinned message.
+
+<p align="center">
+  <a href="docs/screenshots/channels.png"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/channels-dark.png">
+    <img src="docs/screenshots/channels.png" alt="The channel browser shows direct messages, the walks channel, a pinned announcement, reactions, and the formatting toolbar.">
+  </picture></a>
+</p>
+
+**Daily Briefing** · Catch up on followed channels and jump straight to the original messages.
+
+<p align="center">
+  <a href="docs/screenshots/briefing.png"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/briefing-dark.png">
+    <img src="docs/screenshots/briefing.png" alt="Briefing groups unread updates from the gallery and walks channels with links to each conversation.">
+  </picture></a>
+</p>
+
+</details>
+
 ## Features
 
 - **Clean sidebar, two layouts:** adds only **Needs you** and **Briefing** to Buzz's sidebar. Opens beside your active Buzz chat (pinning the latest message when Private is open), or click **Expand** for a full resizable 3-pane view (Inbox, Slack, Private).
