@@ -1,0 +1,78 @@
+{
+  "id": "local.slack",
+  "name": "Slack",
+  "apiVersion": 1,
+  "description": "Private 1:1 Slack companion inside Buzz: real-time Needs you, Briefing, Channels & DMs, two-way reactions, thread replies, and private agent drafting.",
+  "updates": {
+    "defaultEnabled": true
+  },
+  "discovery": {
+    "category": "communication-and-collaboration",
+    "tags": [
+      "slack",
+      "inbox",
+      "messages",
+      "reactions",
+      "agents",
+      "productivity"
+    ]
+  },
+  "host": {
+    "networkOrigins": [
+      "https://slack.com",
+      "https://files.slack.com"
+    ],
+    "commands": [
+      {
+        "id": "keychain-read",
+        "program": "security",
+        "args": [
+          "find-generic-password",
+          "-s",
+          "buzz.local.slack",
+          "-a",
+          "tokens",
+          "-w"
+        ],
+        "maxOutputBytes": 4096
+      },
+      {
+        "id": "keychain-write",
+        "program": "security",
+        "args": [
+          "-i"
+        ],
+        "maxInputBytes": 4096,
+        "maxOutputBytes": 1024
+      },
+      {
+        "id": "keychain-delete",
+        "program": "security",
+        "args": [
+          "delete-generic-password",
+          "-s",
+          "buzz.local.slack",
+          "-a",
+          "tokens"
+        ],
+        "maxOutputBytes": 1024
+      },
+      {
+        "id": "fetch-slack-file",
+        "program": "sh",
+        "args": [
+          "-c",
+          "IFS= read -r token; IFS= read -r url; case \"$url\" in https://files.slack.com/*) ;; *) exit 2 ;; esac; case \"$token$url\" in *\\\"*|*\\'*|*\\\\*|*[[:space:]]*) exit 2 ;; esac; t=$(mktemp \"${TMPDIR:-/tmp}/sib-img.XXXXXX\"); trap 'rm -f \"$t\"' EXIT; printf 'url = \"%s\"\\nheader = \"Authorization: Bearer %s\"\\n' \"$url\" \"$token\" | curl -fsSL --max-time 4 --max-filesize 750000 -K - -o \"$t\" && [ \"$(wc -c < \"$t\")\" -le 750000 ] && base64 < \"$t\" | tr -d \"\\n\""
+        ],
+        "maxInputBytes": 4096,
+        "maxOutputBytes": 1048576
+      }
+    ],
+    "processes": [
+      {
+        "id": "open-url",
+        "program": "open"
+      }
+    ]
+  }
+}
