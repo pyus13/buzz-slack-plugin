@@ -8,6 +8,10 @@
   A private 1:1 Slack companion inside Buzz. Stay on top of asks, browse channels and DMs, run private agent research, and send reviewed replies without leaving your active Buzz chat.
 </p>
 
+<p align="center">
+  <img src="banner.jpg" width="100%" alt="Slack Plugin for Buzz. Answer Slack messages without switching apps. A blue thread mascot sits above the title. The full desktop window shows an inbox, Jordan's question and private research. Piyush's reply floats in front, confirming signups rose 17.8% from 4,090 to 4,820. A green check marks the reply as sent. Features include private research, automatic drafts and five seconds to undo.">
+</p>
+
 ## Install in Buzz
 
 1. Open **Buzz → Settings → Plugins → Manage plugins → Add → Git or GitHub repository**.
