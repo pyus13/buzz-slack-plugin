@@ -6109,7 +6109,7 @@ function createSyncController({ ctx, store, slack, agentBridge, storage, onToast
   let quotaWarned = false;
   let stopped = false;
   const rotation = { dms: 0, followed: 0, asksOnly: 0, threads: 0 };
-  const syncStats = { liveEvents: 0, lastLiveLagSec: null, foundBySync: 0, missedByLive: 0, socketRestarts: 0, lastSweepMs: 0, syncErrors: 0, lastDraftSec: null };
+  const syncStats = { liveEvents: 0, lastLiveLagSec: null, foundBySync: 0, missedByLive: 0, socketRestarts: 0, lastSweepMs: 0, syncErrors: 0, lastSyncError: null, lastDraftSec: null };
   let joinedChannelIds = new Set();
   let liveSinceMs = 0;
   let lastSocketRestartMs = 0;
@@ -7270,6 +7270,13 @@ function createSyncController({ ctx, store, slack, agentBridge, storage, onToast
       store.getState().channelCursors = { ...store.getState().channelCursors, [ch.id]: fetchedAt };
     };
 
+    const syncErrorCode = (err) => {
+      const code = typeof err?.code === "string" ? err.code.trim() : "";
+      if (/^[a-z0-9_.-]{1,64}$/i.test(code)) return code;
+      if (Number.isInteger(err?.status)) return `http_${err.status}`;
+      return "unknown";
+    };
+
     const guarded = (worker) => async (item) => {
       if (!current() || authError) return;
       try {
@@ -7277,6 +7284,7 @@ function createSyncController({ ctx, store, slack, agentBridge, storage, onToast
       } catch (err) {
         failures += 1;
         syncStats.syncErrors += 1;
+        syncStats.lastSyncError = syncErrorCode(err);
         if (AUTH_ERRORS.has(err?.code)) authError = err;
       }
     };

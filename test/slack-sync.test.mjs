@@ -230,3 +230,19 @@ for (const how of ["follow-up", "refresh"]) {
     assert.equal(verifyDraftFigures("Completion was 49.4%", [note]).matched, 1);
   });
 }
+
+test("slack_sync_status records the latest sync error code only, without chat names or IDs", async (t) => {
+  const errors = [
+    Object.assign(new Error("C_SECRET #private failed"), { code: "channel_not_found" }),
+    Object.assign(new Error("bad response"), { code: "failed on #private C_SECRET" }),
+  ];
+  const { sync } = fixture(t, { getHistory: async () => { throw errors.shift(); } });
+  assert.equal(sync.getSyncStatus().lastSyncError, null);
+  await sync.catchUp();
+  assert.equal(sync.getSyncStatus().lastSyncError, "channel_not_found");
+  assert.equal(sync.getSyncStatus().syncErrors, 1);
+
+  await sync.catchUp();
+  assert.equal(sync.getSyncStatus().lastSyncError, "unknown");
+  assert.equal(sync.getSyncStatus().syncErrors, 2);
+});
