@@ -373,6 +373,7 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
   const rotation = { dms: 0, followed: 0, asksOnly: 0, threads: 0 };
   const syncStats = { liveEvents: 0, lastLiveLagSec: null, foundBySync: 0, missedByLive: 0, socketRestarts: 0, lastSweepMs: 0, syncErrors: 0, lastSyncError: null, lastDraftSec: null };
   let joinedChannelIds = new Set();
+  const missingChannelIds = new Set();
   let liveSinceMs = 0;
   let lastSocketRestartMs = 0;
   const hydratedThreads = new Map(); // askId -> { pending } or { completed }
@@ -1539,6 +1540,8 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
       return "unknown";
     };
 
+    const channelIdOf = (item) => (typeof item === "string" ? item.split(":")[0] : item?.id || "");
+
     const guarded = (worker) => async (item) => {
       if (!current() || authError) return;
       try {
@@ -1547,6 +1550,10 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
         failures += 1;
         syncStats.syncErrors += 1;
         syncStats.lastSyncError = syncErrorCode(err);
+        if (err?.code === "channel_not_found") {
+          const chId = channelIdOf(item);
+          if (chId) missingChannelIds.add(chId);
+        }
         if (AUTH_ERRORS.has(err?.code)) authError = err;
       }
     };
@@ -1564,6 +1571,7 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
       if (!current()) return;
       if (freshConversations?.length) {
         joinedChannelIds = new Set(freshConversations.map((c) => c.id));
+        for (const c of freshConversations) missingChannelIds.delete(c.id);
         store.upsertChannels(freshConversations);
       }
 
@@ -1573,14 +1581,14 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
         if (!active.threadTs) recent.dmIds.add(active.channelId);
         else if (!recent.threads.has(active.id)) recent.threads.set(active.id, { includeRoot: false });
       }
-      const channels = Object.values(state.channels);
+      const channels = Object.values(state.channels).filter((c) => !missingChannelIds.has(c.id));
       const isDirect = (c) => c.isIm || c.isMpim;
       const withRule = (rule) => channels.filter((c) => !isDirect(c) && store.getChannelRule(c.id) === rule);
       const conversations = new Map(
         [
           ...[state.activeTab === "channels" && state.browseChannelId, ...recent.dmIds]
             .map((id) => state.channels[id])
-            .filter(Boolean),
+            .filter((c) => c && !missingChannelIds.has(c.id)),
           ...takeTurn("followed", withRule(CHANNEL_RULES.FOLLOW), batch.followed),
           ...takeTurn("dms", channels.filter(isDirect), batch.dms),
           ...takeTurn("asksOnly", withRule(CHANNEL_RULES.ASKS), batch.asksOnly),
@@ -1598,7 +1606,10 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
         ...recent.threads.keys(),
         ...watched.slice(0, newestCount),
         ...takeTurn("threads", watched.slice(newestCount), batch.threads - newestCount),
-      ].filter((key) => !store.isChannelMuted(key.slice(0, key.indexOf(":"))));
+      ].filter((key) => {
+        const chId = key.slice(0, key.indexOf(":"));
+        return !missingChannelIds.has(chId) && !store.isChannelMuted(chId);
+      });
 
       // Slack limits history and replies separately, so neither lane waits for the other.
       await Promise.all([
@@ -1731,6 +1742,7 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
     sessionGen += 1;
     const gen = sessionGen;
     stopTransport();
+    missingChannelIds.clear();
     hydratedThreads.clear();
     permalinkCache.clear();
     clearFileDataUrlCache();
@@ -1885,6 +1897,7 @@ export function createSyncController({ ctx, store, slack, agentBridge, storage, 
       safeRemove(storeRef, draftStorageKey(oldAcct));
     }
     void deleteKeychainCreds();
+    missingChannelIds.clear();
     hydratedThreads.clear();
     permalinkCache.clear();
     store.replaceState(createInitialState(), false);

@@ -233,16 +233,54 @@ for (const how of ["follow-up", "refresh"]) {
 
 test("slack_sync_status records the latest sync error code only, without chat names or IDs", async (t) => {
   const errors = [
-    Object.assign(new Error("C_SECRET #private failed"), { code: "channel_not_found" }),
+    Object.assign(new Error("C_SECRET #private failed"), { code: "not_in_channel" }),
     Object.assign(new Error("bad response"), { code: "failed on #private C_SECRET" }),
   ];
   const { sync } = fixture(t, { getHistory: async () => { throw errors.shift(); } });
   assert.equal(sync.getSyncStatus().lastSyncError, null);
   await sync.catchUp();
-  assert.equal(sync.getSyncStatus().lastSyncError, "channel_not_found");
+  assert.equal(sync.getSyncStatus().lastSyncError, "not_in_channel");
   assert.equal(sync.getSyncStatus().syncErrors, 1);
 
   await sync.catchUp();
   assert.equal(sync.getSyncStatus().lastSyncError, "unknown");
   assert.equal(sync.getSyncStatus().syncErrors, 2);
+});
+
+test("channel_not_found skips the chat in later syncs without deleting saved state, and resumes if listConversations returns it", async (t) => {
+  let historyCalls = 0;
+  let replyCalls = 0;
+  let returnedByList = [];
+  const { store, sync } = fixture(
+    t,
+    {
+      listConversations: async () => returnedByList,
+      getHistory: async () => {
+        historyCalls += 1;
+        if (historyCalls === 1) throw Object.assign(new Error("gone"), { code: "channel_not_found" });
+        return [];
+      },
+      getReplies: async () => {
+        replyCalls += 1;
+        return [];
+      },
+    },
+    { state: { participatedThreads: ["D1:1700000001.000100"] } },
+  );
+
+  await sync.catchUp();
+  assert.equal(historyCalls, 1);
+  assert.equal(sync.getSyncStatus().lastSyncError, "channel_not_found");
+  assert.ok(store.getState().channels.D1, "saved channel state stays intact");
+
+  // Second sync skips both conversation history and threads in D1.
+  await sync.catchUp();
+  assert.equal(historyCalls, 1);
+  assert.equal(replyCalls, 1);
+
+  // If listConversations returns D1 again, it syncs normally.
+  returnedByList = [{ id: "D1", isIm: true, name: "Pat" }];
+  await sync.catchUp();
+  assert.equal(historyCalls, 2);
+  assert.equal(replyCalls, 2);
 });
